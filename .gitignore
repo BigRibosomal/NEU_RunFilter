@@ -1,0 +1,16 @@
+# 构建中间产物
+build/out/
+build/*.zip
+build/*.idsig
+
+# 抓包数据（含 uid / 学号 / 经纬度）
+*.har
+*dec.json
+*.log
+
+# 编辑器 / 系统
+.gradle/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
