@@ -28,7 +28,7 @@
 1. 浏览器装 [Tampermonkey](https://addons.mozilla.org/firefox/addon/tampermonkey/)（Violentmonkey 也行）。
    推荐使用手机 Firefox(或者其他能安装脚本的手机浏览器)：菜单 → 扩展 → 寻找更多扩展 → 搜索Tampermonkey
 2. 在[Release](https://github.com/BigRibosomal/NEU_RunFilter/releases)界面下载js脚本
-3. 用 WebVPN 打开乐跑网页版（[资源访问与控制系统](https://webvpn.neu.edu.cn/m/portal) → 一号通门户 → 搜索框搜索“校园乐跑”，点击进入），页面右下角会出现一个 **点位** 圆钮，圆钮上的数字就是当前已排除的机位数。
+3. 用 WebVPN 打开乐跑网页版（[资源访问与控制系统](https://webvpn.neu.edu.cn/m/portal) → 一号通门户 → 搜索框搜索“校园乐跑”，点击进入，**注意要在搜索框搜索，点“查看更多”页面是打不开的**），页面右下角会出现一个 **点位** 圆钮，圆钮上的数字就是当前已排除的机位数。
 
 ![右下角入口](img/userscript-entry.jpg)
 
