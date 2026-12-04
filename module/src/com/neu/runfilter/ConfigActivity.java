@@ -59,8 +59,12 @@ public class ConfigActivity extends Activity {
                     + "echo \"CONF=$(cat " + CONF_PATH + " 2>/dev/null)\"\n"
                     + "echo \"MT=$(stat -c %y " + CONF_PATH + " 2>/dev/null | cut -c1-19)\"\n";
 
+    private static final int MIN_KEEP_PER_ZONE = 2;
+
     private final List<CheckBox> boxes = new ArrayList<CheckBox>();
     private final List<String> ids = new ArrayList<String>();
+    private final List<List<CheckBox>> groupBoxes = new ArrayList<List<CheckBox>>();
+    private final List<TextView> groupHeaders = new ArrayList<TextView>();
 
     private TextView statusView;
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -141,28 +145,48 @@ public class ConfigActivity extends Activity {
         sub.setPadding(0, pad / 2, 0, pad / 2);
         root.addView(sub);
 
-        for (String[] g : GROUPS) {
-            TextView h = new TextView(this);
-            h.setText(g[0]);
+        for (int gIdx = 0; gIdx < GROUPS.length; gIdx++) {
+            final int groupIndex = gIdx;
+            final String[] g = GROUPS[gIdx];
+            final TextView h = new TextView(this);
             h.setTextSize(16);
             h.setPadding(0, pad, 0, pad / 3);
             root.addView(h);
+            groupHeaders.add(h);
+
+            final List<CheckBox> curGroup = new ArrayList<CheckBox>();
+            groupBoxes.add(curGroup);
+
             for (int i = 1; i + 1 < g.length; i += 2) {
                 String id = g[i];
-                CheckBox cb = new CheckBox(this);
+                final CheckBox cb = new CheckBox(this);
                 cb.setText(g[i + 1] + "  ·  vena " + id);
                 cb.setTextSize(14);
                 cb.setChecked(curSet.contains(id));
+                cb.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        if (cb.isChecked() && remainingInGroup(groupIndex) < MIN_KEEP_PER_ZONE) {
+                            cb.setChecked(false);
+                            Toast.makeText(ConfigActivity.this,
+                                    g[0] + "至少需保留 " + MIN_KEEP_PER_ZONE + " 个点位，无法继续排除",
+                                    Toast.LENGTH_SHORT).show();
+                        }
+                        updateGroupHeaders();
+                    }
+                });
                 boxes.add(cb);
                 ids.add(id);
+                curGroup.add(cb);
                 root.addView(cb);
             }
         }
+        updateGroupHeaders();
 
         TextView note = new TextView(this);
         note.setText("改完点保存，重启「智慧东大」后生效（也可以直接点右上角重启）。\n"
                 + "长按右上角按钮 = 只清 H5 缓存（保留登录态）。\n"
-                + "每个跑区至少保留 2 个点位，否则会判“跑区分配点失败”。\n"
+                + "已启用防呆保护：每个跑区至少保留 2 个点位，避免触发“不在跑区范围内”。\n"
                 + "一个都不勾 = 不排除任何摄像头。");
         note.setTextSize(12);
         note.setPadding(0, pad, 0, pad);
@@ -173,6 +197,14 @@ public class ConfigActivity extends Activity {
         save.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                for (int gIdx = 0; gIdx < GROUPS.length; gIdx++) {
+                    if (remainingInGroup(gIdx) < MIN_KEEP_PER_ZONE) {
+                        Toast.makeText(ConfigActivity.this,
+                                "保存被拦截：" + GROUPS[gIdx][0] + "至少需保留 " + MIN_KEEP_PER_ZONE + " 个点位",
+                                Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                }
                 StringBuilder sb = new StringBuilder();
                 for (int i = 0; i < boxes.size(); i++) {
                     if (boxes.get(i).isChecked()) {
@@ -180,7 +212,8 @@ public class ConfigActivity extends Activity {
                         sb.append(ids.get(i));
                     }
                 }
-                final String val = sb.length() == 0 ? "0" : sb.toString();
+                String sane = ConfProvider.sanitize(sb.toString());
+                final String val = sane.isEmpty() ? "0" : sane;
                 getSharedPreferences(ConfProvider.PREF, MODE_PRIVATE).edit()
                         .putString(ConfProvider.KEY, val).apply();
                 writeExternal(val);
@@ -211,6 +244,24 @@ public class ConfigActivity extends Activity {
         ScrollView sv = new ScrollView(this);
         sv.addView(root);
         setContentView(sv);
+    }
+
+    private int remainingInGroup(int groupIndex) {
+        List<CheckBox> grp = groupBoxes.get(groupIndex);
+        int rem = 0;
+        for (CheckBox cb : grp) {
+            if (!cb.isChecked()) rem++;
+        }
+        return rem;
+    }
+
+    private void updateGroupHeaders() {
+        for (int gIdx = 0; gIdx < GROUPS.length; gIdx++) {
+            int total = groupBoxes.get(gIdx).size();
+            int rem = remainingInGroup(gIdx);
+            groupHeaders.get(gIdx).setText(
+                    GROUPS[gIdx][0] + "（可用 " + rem + "/" + total + "，至少留 " + MIN_KEEP_PER_ZONE + "）");
+        }
     }
 
     @Override
